@@ -1,0 +1,25 @@
+# Local PostgreSQL warehouse for the Olist e-commerce project.
+# Start:  docker compose up -d
+# Stop:   docker compose down          (data is kept in the named volume)
+# Reset:  docker compose down -v       (deletes all database data)
+services:
+  postgres:
+    image: postgres:17
+    container_name: olist_pg
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # CSVs are mounted read-only so the server can bulk-load them with COPY
+      - ./data/raw:/data/raw:ro
+      # SQL scripts, so you can run them with: docker exec olist_pg psql -f /sql/...
+      - ./sql:/sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:

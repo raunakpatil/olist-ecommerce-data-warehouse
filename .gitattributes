@@ -1,0 +1,8 @@
+# Store text files with LF line endings (they run inside a Linux container)
+* text=auto eol=lf
+
+# PowerShell scripts keep Windows line endings
+*.ps1 text eol=crlf
+
+# Data files are never diffed as text
+*.csv binary

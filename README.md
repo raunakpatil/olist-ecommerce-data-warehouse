@@ -1,0 +1,74 @@
+# Olist E-Commerce Data Warehouse
+
+An end-to-end SQL analytics project on ~100k real orders from Olist, a Brazilian
+e-commerce marketplace (2016–2018). Raw CSVs are loaded into PostgreSQL, cleaned,
+modeled into a star schema, and used to answer business questions about customer
+retention, delivery performance, and seller quality.
+
+> 🚧 Work in progress: see the roadmap below.
+
+## Business questions
+
+1. **Retention:** ~97% of customers buy only once. How does repeat-purchase rate change by cohort, region and first-order experience?
+2. **Delivery → satisfaction:** How much does a late delivery hurt the review score?
+3. **Customer value:** Which customer segments (RFM) drive revenue, and what is their lifetime value?
+4. **Seller quality:** Which sellers generate a disproportionate share of bad reviews and late shipments?
+5. **Category & geography:** Where is growth coming from, and where is freight cost eating the margin?
+
+## Architecture
+
+```
+ CSV files ──► raw ──► staging ──► warehouse (star schema) ──► analytics ──► dashboard
+              (as-is)  (clean,      (facts + dimensions)       (business
+                        typed)                                  answers)
+```
+
+| Layer | Schema | Purpose |
+|---|---|---|
+| Raw | `raw` | Exact copy of the source files. Never modified. |
+| Staging | `staging` | Typed, trimmed, deduplicated, renamed. |
+| Warehouse | `warehouse` | Star schema: `fact_orders`, `fact_order_items`, `fact_payments`, `dim_customer`, `dim_product`, `dim_seller`, `dim_date`, ... |
+| Analytics | `analytics` | Cohort retention, RFM segments, seller scorecards. |
+
+## Tech stack
+
+PostgreSQL 17 (Docker) · SQL · dbt (later phase) · Metabase / Power BI · Git
+
+## Roadmap
+
+Full phase-by-phase plan with learning goals and exercises: [docs/ROADMAP.md](docs/ROADMAP.md)
+
+- [x] **Phase 0: Setup.** Docker Postgres, schemas, project layout
+- [x] **Phase 1: Ingestion.** Create raw tables, bulk-load CSVs with `COPY`, row-count checks. 1.55M rows loaded in ~2 s, all 9 tables reconcile with source
+- [ ] **Phase 2: Data profiling & quality.** Nulls, duplicates, orphan keys, impossible dates
+- [ ] **Phase 3: Staging.** Clean types, standardise text, dedupe reviews/geolocation
+- [ ] **Phase 4: Dimensional model.** Star schema design (ERD), surrogate keys, `dim_date`
+- [ ] **Phase 5: Analysis.** Cohort retention, RFM, CLV, delivery vs. review, seller Pareto
+- [ ] **Phase 6: Performance.** Indexes, `EXPLAIN ANALYZE`, materialized views
+- [ ] **Phase 7: dbt.** Port transformations to dbt models with tests and docs
+- [ ] **Phase 8: Dashboard & write-up.** Findings, charts, recommendations
+
+## How to run
+
+```bash
+# 1. Download the dataset into data/raw/  (see data/raw/README.md)
+# 2. Start Postgres
+docker compose up -d
+# 3. Run each phase's scripts in order (PowerShell)
+.\scripts\run_sql.ps1 00_setup
+.\scripts\run_sql.ps1 01_raw
+```
+
+## Repository layout
+
+```
+sql/
+  00_setup/      schemas, extensions
+  01_raw/        raw table DDL + COPY loads
+  02_quality/    data profiling & quality checks
+  03_staging/    cleaning layer
+  04_warehouse/  star schema (facts & dimensions)
+  05_analytics/  business analysis queries
+docs/            ERD, data dictionary, learning notes
+data/raw/        source CSVs (git-ignored)
+```

@@ -1,0 +1,19 @@
+# Secrets / local config
+.env
+
+# Raw data is downloaded, never committed (it's ~120 MB unzipped)
+data/raw/*
+!data/raw/README.md
+
+# Python / dbt
+__pycache__/
+.venv/
+target/
+dbt_packages/
+logs/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
