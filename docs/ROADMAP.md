@@ -9,8 +9,8 @@ Rough time: 1 phase ≈ 1–3 sessions. Total ≈ 3–5 weeks at a relaxed pace.
 Phase 0  Setup              ✅
 Phase 1  Ingestion          ✅
 Phase 2  Profiling & DQ     ✅
-Phase 3  Staging            ◄── you are here
-Phase 4  Dimensional model
+Phase 3  Staging            ✅
+Phase 4  Dimensional model  ◄── you are here
 Phase 5  Analysis           ◄── the "data science" showcase
 Phase 6  Performance        ◄── the "data engineering" showcase
 Phase 7  dbt
@@ -80,11 +80,13 @@ Phase 8  Dashboard & story
 
 ---
 
-## Phase 3: Staging (cleaning layer)
+## Phase 3: Staging (cleaning layer) ✅
 
 **Goal:** One clean, correctly typed object per raw table. Still one row per source row (except where you dedupe on purpose).
 
-**Build:** `sql/03_staging/stg_*.sql`, e.g. `staging.stg_orders`.
+**Build:** `sql/03_staging/*.sql`: a tested `staging.clean_city()` function, 8 `staging.stg_*` tables with
+`PRIMARY KEY`/`CHECK` constraints, a reconciliation script (row counts plus revenue to the cent), and 14 staging
+checks (S01–S14) in the Phase 2 framework. See [staging_layer.md](staging_layer.md).
 
 **Work:**
 - Cast types: `TEXT` → `TIMESTAMP`, `NUMERIC(10,2)`, `INT`
@@ -99,7 +101,7 @@ Phase 8  Dashboard & story
 
 **Recruiter signal:** "Clean, documented, testable transformations."
 
-**Exercise:** Write `staging.stg_order_payments` yourself (cast the types, lowercase `payment_type`).
+**Exercise:** Write `staging.stg_order_payments` yourself. The spec and hints are in `sql/03_staging/09_stg_order_payments.sql`.
 
 **Done when:** Every staging object has correct types and passes the Phase 2 checks it's responsible for.
 

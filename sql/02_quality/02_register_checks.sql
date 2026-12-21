@@ -21,7 +21,9 @@
 -- without escaping them. Perfect for storing SQL inside SQL.
 -- =============================================================
 
-TRUNCATE audit.dq_checks;
+-- Replace only the raw-layer checks. Staging checks (Phase 3) are
+-- registered by sql/03_staging/91_staging_checks.sql and must survive.
+DELETE FROM audit.dq_checks WHERE table_name LIKE 'raw.%';
 
 -- -------------------------------------------------------------------------
 -- UNIQUENESS: is each key really unique? (Pattern: GROUP BY key HAVING COUNT(*) > 1)

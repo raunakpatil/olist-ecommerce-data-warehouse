@@ -1,0 +1,26 @@
+-- =============================================================
+-- 09_stg_order_payments.sql  (Phase 3: Staging)  ✏️ EXERCISE
+--
+-- Your turn. Build staging.stg_order_payments, following the pattern of the
+-- other files in this folder (BEGIN; DROP; CREATE TABLE; INSERT ... SELECT; COMMIT).
+--
+-- Source: raw.order_payments (103,886 rows)
+--   order_id, payment_sequential, payment_type, payment_installments, payment_value
+--
+-- Requirements (from the Phase 2 checks):
+--   1. Grain: one row per payment. Primary key = (order_id, payment_sequential).
+--   2. Types: payment_sequential SMALLINT, installments SMALLINT,
+--      payment_value NUMERIC(10,2).
+--   3. payment_type: lowercase; map 'not_defined' to 'unknown'         (V09)
+--   4. installments: 0 means paid in full, so treat it as 1             (V11)
+--      Hint: GREATEST(x, 1)
+--   5. Add is_zero_value BOOLEAN: TRUE when payment_value = 0           (V10)
+--   6. Add CHECK constraints: installments >= 1, payment_value >= 0
+--
+-- Check your work: the row count must still be 103,886, and
+--   SELECT payment_type, COUNT(*) FROM staging.stg_order_payments GROUP BY 1;
+-- should show 'unknown' = 3 and no 'not_defined'.
+--
+-- Until this file has real SQL, it does nothing (comments only), so the
+-- rest of the staging build still runs.
+-- =============================================================

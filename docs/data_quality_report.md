@@ -7,6 +7,10 @@
 > schema can be built safely. The warnings are real data problems (duplicates,
 > impossible timelines, messy text). Each has a planned fix in the staging layer (Phase 3).
 
+> **Phase 3 update:** each warning below is now handled in the staging layer and verified by
+> staging checks S01–S14 (13 pass, 1 info). Building it also revealed one **new** issue: 35 sellers whose
+> typed state contradicts their zip code. See [staging_layer.md](staging_layer.md).
+
 Reproduce: `.\scripts\run_sql.ps1 02_quality`. Results are stored in `audit.dq_results` (one row per check per run).
 
 ---
