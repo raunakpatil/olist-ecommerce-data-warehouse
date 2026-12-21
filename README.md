@@ -1,94 +1,120 @@
 # Olist E-Commerce Data Warehouse
 
-An end-to-end SQL analytics project on ~100k real orders from Olist, a Brazilian
-e-commerce marketplace (2016–2018). Raw CSVs are loaded into PostgreSQL, cleaned,
-modeled into a star schema, and used to answer business questions about customer
-retention, delivery performance, and seller quality.
+**An end-to-end SQL analytics project on ~100k real orders from Olist, a Brazilian e-commerce marketplace.**
+Raw CSVs are loaded into PostgreSQL, profiled and tested, cleaned, modelled into a star schema, analysed, tuned, rebuilt
+in dbt and turned into a dashboard. Every number below comes from SQL in this repository and can be reproduced with
+one command.
 
-> 🚧 Work in progress: see the roadmap below.
+![Dashboard overview](docs/images/dashboard_overview.png)
 
-## Key findings
+<sub>Interactive version: [`docs/dashboard.html`](docs/dashboard.html) (download and open in a browser: hover tooltips,
+data tables, dark mode).</sub>
 
-- **Late delivery is the #1 driver of bad reviews:** 2.27★ late vs 4.29★ on time. Being early barely helps, but
-  missing the promised date costs a lot.
-- **Only 3.1% of customers ever reorder**, and 30% of those reorders happen the same day as the first order.
-- **Growth plateaued in 2018:** revenue +140% YoY from order volume, while basket size stayed flat.
-- **Sellers who ship late on 15%+ of orders get 20% bad reviews** (vs 12% for punctual sellers).
-- **Freight costs 36% of the item price in the North** vs 21% in the Southeast.
+## Headline findings
 
-Full write-up with numbers and method: [docs/findings.md](docs/findings.md)
+| | Finding |
+|---|---|
+| ⭐ **2.27 vs 4.29** | Average review when an order arrives **late vs on time**. Missing the promised date is the #1 driver of bad reviews. Arriving early barely helps. |
+| 🔁 **3.1%** | Customers who **ever** order again. A third of those "repeat" orders were placed the same day as the first. |
+| 📈 **+140%** | Revenue growth Jan–Aug 2018 vs 2017, all from order volume. Basket size stayed flat and growth has **plateaued** since Jan 2018. |
+| 🚚 **36% vs 21%** | Freight as a share of item price in the **North vs Southeast**, where most sellers are. |
+| 🏪 **20% vs 12%** | Bad-review rate for sellers who often **ship late** vs punctual sellers. |
 
-## Business questions
+<table>
+<tr>
+<td width="50%"><img src="docs/images/delivery_reviews.png" alt="Review score by delivery timing"></td>
+<td width="50%"><img src="docs/images/retention.png" alt="Cohort retention by month"></td>
+</tr>
+</table>
 
-1. **Retention:** ~97% of customers buy only once. How does repeat-purchase rate change by cohort, region and first-order experience?
-2. **Delivery → satisfaction:** How much does a late delivery hurt the review score?
-3. **Customer value:** Which customer segments (RFM) drive revenue, and what is their lifetime value?
-4. **Seller quality:** Which sellers generate a disproportionate share of bad reviews and late shipments?
-5. **Category & geography:** Where is growth coming from, and where is freight cost eating the margin?
+📄 **[Findings](docs/findings.md)** (8 analyses, method and caveats) · 💡 **[Recommendations](docs/recommendations.md)**
+(one page for decision-makers)
 
 ## Architecture
 
-```
- CSV files ──► raw ──► staging ──► warehouse (star schema) ──► analytics ──► dashboard
-              (as-is)  (clean,      (facts + dimensions)       (business
-                        typed)                                  answers)
+```mermaid
+flowchart LR
+    csv[9 CSV files<br/>1.55M rows] -->|COPY| raw
+    raw -->|56 checks| audit[(audit<br/>DQ results)]
+    raw -->|clean, type, dedupe| staging
+    staging -->|star schema| warehouse
+    warehouse --> analytics[analytics<br/>views]
+    analytics --> dash[dashboard.html<br/>+ PNG charts]
+    raw -.->|same pipeline| dbt[dbt project<br/>110 tests]
 ```
 
-| Layer | Schema | Purpose |
+| Layer | Schema | What happens there |
 |---|---|---|
-| Raw | `raw` | Exact copy of the source files. Never modified. |
-| Audit | `audit` | Data-quality checks, results history, column profiles. |
-| Staging | `staging` | Typed, cleaned, deduplicated, renamed, with constraints and regression checks. |
-| Warehouse | `warehouse` | Star schema: `fact_orders`, `fact_order_items`, `fact_payments`, `dim_customer`, `dim_product`, `dim_seller`, `dim_geography`, `dim_date` ([ERD](docs/erd.md)) |
-| Analytics | `analytics` | Views answering the business questions: KPIs, cohorts, RFM, LTV, seller scorecard, freight, basket. |
+| Raw | `raw` | Exact copy of the files (all `TEXT`), loaded with `COPY` in one idempotent transaction |
+| Audit | `audit` | Data-quality framework: 80 checks across raw, staging and warehouse, results history, column profiles, benchmark results |
+| Staging | `staging` | Typed, cleaned, deduplicated and renamed. Constraints act as a contract. Row counts and revenue reconcile to the cent |
+| Warehouse | `warehouse` | Star schema: 3 facts + 5 dimensions, surrogate keys, enforced FKs ([ERD](docs/erd.md)) |
+| Analytics | `analytics` | 8 views answering the business questions; the dashboard reads only this layer |
 
-## Tech stack
+## What's inside: 9 phases
 
-PostgreSQL 17 (Docker) · SQL / PL/pgSQL · dbt Core 1.12 + dbt_utils · PowerShell · Metabase / Power BI (Phase 8) · Git
+| Phase | What was built | Highlights |
+|---|---|---|
+| 0–1 · [Ingestion](sql/01_raw) | Docker Postgres, raw tables, `COPY` load | 1.55M rows in ~2 s; all 9 tables reconcile with the source files |
+| 2 · [Data quality](docs/data_quality_report.md) | SQL DQ framework: checks stored as queries, PL/pgSQL runner, profiler | 56 checks, 6 dimensions; found the **`customer_id` ≠ customer** trap |
+| 3 · [Staging](docs/staging_layer.md) | 9 typed, cleaned tables; tested city-cleaning function | Geolocation 1M → 19k rows; found 35 sellers with the wrong state |
+| 4 · [Star schema](docs/erd.md) | 5 dimensions, 3 facts, unknown members, role-playing dims | Revenue reconciles **to the cent** at every grain |
+| 5 · [Analysis](docs/findings.md) | Cohorts, RFM, LTV, delivery vs reviews, Pareto, freight, basket | Spotted where textbook methods break (NTILE on frequency, lift, right-censoring) |
+| 6 · [Performance](docs/performance.md) | Benchmark harness on `EXPLAIN (ANALYZE, BUFFERS)` | Covering index **~720×**, window rewrite **~6,000×**, materialized view **~1,300×** |
+| 7 · [dbt](dbt/README.md) | Same pipeline in dbt: 20 models, seed, macros, incremental, MV | **110/110** tests; output matches the hand-written SQL exactly |
+| 8 · [Dashboard](docs/dashboard.html) | Python builds an HTML dashboard + PNGs from `analytics` | Validated colour-blind-safe palette, tooltips, data tables, dark mode |
 
-## Roadmap
+Full plan with learning notes and exercises: [docs/ROADMAP.md](docs/ROADMAP.md)
 
-Full phase-by-phase plan with learning goals and exercises: [docs/ROADMAP.md](docs/ROADMAP.md)
+## Skills demonstrated
 
-- [x] **Phase 0: Setup.** Docker Postgres, schemas, project layout
-- [x] **Phase 1: Ingestion.** Create raw tables, bulk-load CSVs with `COPY`, row-count checks. 1.55M rows loaded in ~2 s, all 9 tables reconcile with source
-- [x] **Phase 2: Data profiling & quality.** SQL-based DQ framework: 56 checks across 6 dimensions, results history, column profiling. 0 critical failures, 29 warnings to fix in staging ([report](docs/data_quality_report.md))
-- [x] **Phase 3: Staging.** 8 typed, cleaned tables with PK/CHECK constraints; city cleaning function with unit tests; geolocation 1M → 19k rows; row counts and revenue reconcile to the cent; 14 regression checks ([details](docs/staging_layer.md))
-- [x] **Phase 4: Dimensional model.** Star schema with 5 dimensions and 3 facts, surrogate keys, unknown members, role-playing dimensions, enforced FKs; revenue reconciles to the cent at every grain; 10 warehouse checks ([ERD](docs/erd.md))
-- [x] **Phase 5: Analysis.** 8 analyses as `analytics` views: KPIs, cohort retention, RFM, LTV, delivery vs. reviews, seller Pareto, freight, basket ([findings](docs/findings.md))
-- [x] **Phase 6: Performance.** Benchmark harness on `EXPLAIN (ANALYZE, BUFFERS)`; covering index ~720× faster, correlated subquery → window function ~6,000× faster (with a proven-equivalent rewrite), materialized view ~1,300× faster, monthly partitioning, index write cost ([report](docs/performance.md))
-- [x] **Phase 7: dbt.** Pipeline ported to dbt: 20 models, seed, macros, incremental fact, materialized view, 87 data tests, custom generic tests, a unit test; **110/110 pass** and the results match the hand-written pipeline exactly ([dbt/](dbt/README.md))
-- [ ] **Phase 8: Dashboard & write-up.** Findings, charts, recommendations
+- **SQL:** CTEs, window functions (`ROW_NUMBER`, `LAG`, `NTILE`, running totals, `RANGE` frames), ordered-set aggregates
+  (`percentile_cont`, `mode`), `FILTER`, `LATERAL`, `generate_series`, anti-joins, self-joins, JSON and jsonpath
+- **Data engineering:** layered ELT, idempotent loads, data-quality framework, reconciliation, constraints, star-schema
+  modelling (grain, surrogate keys, SCD Type 1, role-playing dimensions), PL/pgSQL, dynamic SQL
+- **Performance:** query plans, B-tree / composite / covering indexes, materialized views, range partitioning, write-cost trade-offs
+- **Analytics engineering:** dbt (sources, refs, seeds, macros, incremental models, generic / singular / unit tests, docs)
+- **Analysis and communication:** cohort retention, RFM, LTV, Pareto, market-basket lift; findings and recommendations
+  written for decision-makers
+- **Tooling:** PostgreSQL 17, Docker, dbt Core 1.12, Python, PowerShell, Git
 
 ## How to run
 
-```bash
-# 1. Download the dataset into data/raw/  (see data/raw/README.md)
-# 2. Start Postgres
+Requires Docker Desktop and Python 3.11+ (PowerShell commands shown).
+
+```powershell
+# 1. Get the data: download the Kaggle dataset into data/raw/ (see data/raw/README.md)
+# 2. Start Postgres (connection settings: copy .env.example to .env)
 docker compose up -d
-# 3. Build everything, raw CSVs -> analytics + benchmarks (PowerShell, ~100 s)
+# 3. Build everything from the raw CSVs: raw -> quality -> staging -> warehouse -> analytics -> benchmarks (~100 s)
 .\scripts\run_all.ps1
-#    ...or one phase at a time:  .\scripts\run_sql.ps1 03_staging
-# 4. The dbt version of the pipeline
+# 4. Optional: the dbt version of the pipeline, and the dashboard
 python -m venv .venv
 .\.venv\Scripts\pip install -r dbt\requirements.txt
 .\scripts\run_dbt.ps1 deps
 .\scripts\run_dbt.ps1 build
+.\.venv\Scripts\python dashboard\build_dashboard.py --screenshots
 ```
 
 ## Repository layout
 
 ```
 sql/
-  00_setup/      schemas, extensions
-  01_raw/        raw table DDL + COPY loads
-  02_quality/    data profiling & quality checks
-  03_staging/    cleaning layer
-  04_warehouse/  star schema (facts & dimensions) + indexes
-  05_analytics/  business analysis views
-  06_performance/ benchmark harness + 5 optimisation experiments
-dbt/             the same pipeline as a dbt project (models, tests, macros, seed)
-scripts/         run_all.ps1, run_sql.ps1, run_dbt.ps1
-docs/            ROADMAP, data quality report, staging, ERD, findings, performance
-data/raw/        source CSVs (git-ignored)
+  00_setup/        schemas
+  01_raw/          raw table DDL, COPY loads, load verification
+  02_quality/      data-quality framework, column profiling, 56 checks
+  03_staging/      cleaning layer + reconciliation + staging checks
+  04_warehouse/    star schema, indexes, reconciliation + warehouse checks
+  05_analytics/    8 business analyses as views
+  06_performance/  benchmark harness + 5 optimisation experiments
+dbt/               the same pipeline as a dbt project
+dashboard/         dashboard builder (Python) + HTML template
+scripts/           run_all.ps1, run_sql.ps1, run_dbt.ps1
+docs/              findings, recommendations, ERD, data quality, staging, performance, roadmap, dashboard
+data/raw/          source CSVs (git-ignored, downloaded from Kaggle)
 ```
+
+## Data
+
+[Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (Kaggle):
+anonymised orders placed on the Olist marketplace, 2016–2018. The CSVs are not redistributed in this repository.

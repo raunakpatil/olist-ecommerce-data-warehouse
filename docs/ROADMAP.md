@@ -14,7 +14,8 @@ Phase 4  Dimensional model  ✅
 Phase 5  Analysis           ✅  (the "data science" showcase)
 Phase 6  Performance        ✅  (the "data engineering" showcase)
 Phase 7  dbt                ✅
-Phase 8  Dashboard & story  ◄── you are here
+Phase 8  Dashboard & story  ✅
+Stretch goals               ◄── optional next steps (bottom of this page)
 ```
 
 ---
@@ -221,9 +222,17 @@ and a test proves the dbt output equals the hand-written warehouse.
 
 ---
 
-## Phase 8: Dashboard & storytelling
+## Phase 8: Dashboard & storytelling ✅
 
 **Goal:** Make the work visible in 60 seconds.
+
+**Built:** instead of Metabase or Power BI (whose dashboards don't live in Git), `dashboard/build_dashboard.py` queries
+the `analytics` views and writes a self-contained interactive [dashboard.html](dashboard.html) (8 charts, tooltips,
+data tables, dark mode, colour-blind-validated palette), plus PNG screenshots for the README via headless Edge. Also the
+final [README](../README.md) and a one-page [recommendations.md](recommendations.md).
+
+**Exercise:** Add a 9th card to the dashboard: payment methods (share of orders by `payment_type` from
+`warehouse.fact_payments`). Add the query to `QUERIES`, the card to `template.html`, and render it with `hbarChart`.
 
 **Build:**
 - Metabase (Docker) or Power BI dashboard: revenue trend, cohort heatmap, RFM segments, delivery vs. reviews, seller scorecard

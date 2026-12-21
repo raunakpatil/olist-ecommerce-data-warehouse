@@ -1,0 +1,3 @@
+# The dashboard builder only needs a Postgres driver (already installed if you
+# installed dbt\requirements.txt, since dbt-postgres depends on it).
+psycopg2-binary>=2.9
