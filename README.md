@@ -63,6 +63,7 @@ flowchart LR
 | 6 · [Performance](docs/performance.md) | Benchmark harness on `EXPLAIN (ANALYZE, BUFFERS)` | Covering index **~720×**, window rewrite **~6,000×**, materialized view **~1,300×** |
 | 7 · [dbt](dbt/README.md) | Same pipeline in dbt: 20 models, seed, macros, incremental, MV | **110/110** tests; output matches the hand-written SQL exactly |
 | 8 · [Dashboard](docs/dashboard.html) | Python builds an HTML dashboard + PNGs from `analytics` | Validated colour-blind-safe palette, tooltips, data tables, dark mode |
+| + · [Stretch goals](docs/stretch_goals.md) | Roles & row-level security, SCD Type 2, incremental daily loads, ML model, Dagster | 11/11 permission tests; incremental equals the full refresh exactly; whole project as one Dagster asset graph |
 
 Full plan with learning notes and exercises: [docs/ROADMAP.md](docs/ROADMAP.md)
 
@@ -74,9 +75,12 @@ Full plan with learning notes and exercises: [docs/ROADMAP.md](docs/ROADMAP.md)
   modelling (grain, surrogate keys, SCD Type 1, role-playing dimensions), PL/pgSQL, dynamic SQL
 - **Performance:** query plans, B-tree / composite / covering indexes, materialized views, range partitioning, write-cost trade-offs
 - **Analytics engineering:** dbt (sources, refs, seeds, macros, incremental models, generic / singular / unit tests, docs)
+- **Pipelines and governance:** watermark-based incremental loads with upserts, SCD Type 2, roles and row-level
+  security, Dagster orchestration (asset graph, asset checks, schedules)
+- **Machine learning:** SQL feature engineering, leakage avoidance, time-based validation, imbalanced-class metrics (scikit-learn)
 - **Analysis and communication:** cohort retention, RFM, LTV, Pareto, market-basket lift; findings and recommendations
   written for decision-makers
-- **Tooling:** PostgreSQL 17, Docker, dbt Core 1.12, Python, PowerShell, Git
+- **Tooling:** PostgreSQL 17, Docker, dbt Core 1.12, Dagster, Python (pandas, scikit-learn), PowerShell, Git
 
 ## How to run
 
@@ -86,14 +90,19 @@ Requires Docker Desktop and Python 3.11+ (PowerShell commands shown).
 # 1. Get the data: download the Kaggle dataset into data/raw/ (see data/raw/README.md)
 # 2. Start Postgres (connection settings: copy .env.example to .env)
 docker compose up -d
-# 3. Build everything from the raw CSVs: raw -> quality -> staging -> warehouse -> analytics -> benchmarks (~100 s)
+# 3. Build everything from the raw CSVs: raw -> quality -> staging -> warehouse -> analytics
+#    -> benchmarks -> stretch goals (~2 min)
 .\scripts\run_all.ps1
-# 4. Optional: the dbt version of the pipeline, and the dashboard
+# 4. Optional: the dbt version of the pipeline, the dashboard and the ML model
 python -m venv .venv
-.\.venv\Scripts\pip install -r dbt\requirements.txt
+.\.venv\Scripts\pip install -r dbt\requirements.txt -r ml\requirements.txt
 .\scripts\run_dbt.ps1 deps
 .\scripts\run_dbt.ps1 build
 .\.venv\Scripts\python dashboard\build_dashboard.py --screenshots
+.\.venv\Scripts\python ml\repeat_purchase_model.py
+# 5. Optional: run it all as a Dagster asset graph (UI at http://localhost:3000)
+.\.venv\Scripts\pip install -r orchestration\requirements.txt
+.\scripts\run_dagster.ps1 dev
 ```
 
 ## Repository layout
@@ -107,9 +116,15 @@ sql/
   04_warehouse/    star schema, indexes, reconciliation + warehouse checks
   05_analytics/    8 business analyses as views
   06_performance/  benchmark harness + 5 optimisation experiments
+  07_security/     roles, row-level security, permission tests
+  08_scd2/         seller history (SCD Type 2) + point-in-time joins
+  09_incremental/  watermark-based daily loads, upserts, reconciliation
+  10_ml_features/  feature view for the repeat-purchase model
 dbt/               the same pipeline as a dbt project
 dashboard/         dashboard builder (Python) + HTML template
-scripts/           run_all.ps1, run_sql.ps1, run_dbt.ps1
+ml/                repeat-purchase model (scikit-learn)
+orchestration/     Dagster asset graph, checks, jobs, schedule
+scripts/           run_all.ps1, run_sql.ps1, run_dbt.ps1, run_dagster.ps1
 docs/              findings, recommendations, ERD, data quality, staging, performance, roadmap, dashboard
 data/raw/          source CSVs (git-ignored, downloaded from Kaggle)
 ```

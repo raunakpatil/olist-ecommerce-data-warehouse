@@ -13,14 +13,14 @@ with dbt_side as (
     union all select 'payments',      sum(payment_value)                                 from {{ ref('fact_payments') }}
 ),
 hand_built as (
-    select 'orders'        as metric, count(*)::numeric                                  as value from warehouse.fact_orders
-    union all select 'revenue',       sum(order_value)                                   from warehouse.fact_orders
-    union all select 'repeat_orders', count(*) filter (where customer_order_number > 1)  from warehouse.fact_orders
-    union all select 'late_orders',   count(*) filter (where is_late)                    from warehouse.fact_orders
-    union all select 'avg_score',     round(avg(review_score), 6)                        from warehouse.fact_orders
-    union all select 'customers',     count(*) filter (where customer_key <> -1)         from warehouse.dim_customer
-    union all select 'item_lines',    count(*)                                           from warehouse.fact_order_items
-    union all select 'payments',      sum(payment_value)                                 from warehouse.fact_payments
+    select 'orders'        as metric, count(*)::numeric                                  as value from {{ source('hand_built', 'fact_orders') }}
+    union all select 'revenue',       sum(order_value)                                   from {{ source('hand_built', 'fact_orders') }}
+    union all select 'repeat_orders', count(*) filter (where customer_order_number > 1)  from {{ source('hand_built', 'fact_orders') }}
+    union all select 'late_orders',   count(*) filter (where is_late)                    from {{ source('hand_built', 'fact_orders') }}
+    union all select 'avg_score',     round(avg(review_score), 6)                        from {{ source('hand_built', 'fact_orders') }}
+    union all select 'customers',     count(*) filter (where customer_key <> -1)         from {{ source('hand_built', 'dim_customer') }}
+    union all select 'item_lines',    count(*)                                           from {{ source('hand_built', 'fact_order_items') }}
+    union all select 'payments',      sum(payment_value)                                 from {{ source('hand_built', 'fact_payments') }}
 )
 select d.metric, d.value as dbt_value, h.value as hand_built_value
 from dbt_side d

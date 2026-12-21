@@ -15,7 +15,7 @@ Phase 5  Analysis           ✅  (the "data science" showcase)
 Phase 6  Performance        ✅  (the "data engineering" showcase)
 Phase 7  dbt                ✅
 Phase 8  Dashboard & story  ✅
-Stretch goals               ◄── optional next steps (bottom of this page)
+Stretch goals               ✅  (all five, see docs/stretch_goals.md)
 ```
 
 ---
@@ -245,13 +245,19 @@ final [README](../README.md) and a one-page [recommendations.md](recommendations
 
 ---
 
-## Stretch goals (optional, after Phase 8)
+## Stretch goals ✅
 
-- **SCD Type 2** on `dim_seller` (track history when a seller moves city), using simulated changes
-- **Incremental loading**: split orders by month and load "new days" like a real daily pipeline
-- **Orchestration** with Airflow or Dagster
-- **Python bridge**: export the RFM table to pandas and build a churn model
-- **Row-level security** and roles (an analyst role that can read `analytics` only)
+All five are built and tested. Details and results: [stretch_goals.md](stretch_goals.md).
+
+- ✅ **SCD Type 2** on sellers (`sql/08_scd2`), with simulated relocations, point-in-time joins and integrity tests
+- ✅ **Incremental loading** (`sql/09_incremental`): daily upserts, watermark, load log; equals the full refresh
+- ✅ **Orchestration** with Dagster (`orchestration/`): asset graph incl. every dbt model, asset checks, daily schedule
+- ✅ **Python bridge** (`sql/10_ml_features`, `ml/`): a repeat-purchase model. *Changed from the plan:* RFM isn't
+  used as input, because it's computed after the outcome (leakage)
+- ✅ **Roles and row-level security** (`sql/07_security`): analyst / etl_loader / seller_portal, with 11 permission tests
+
+**Exercise:** In `sql/09_incremental/02_procedures.sql`, remove the `f.last_changed_on <= p_day` guard, re-run the
+folder, and explain why the reconciliation now fails.
 
 ---
 
@@ -267,3 +273,7 @@ final [README](../README.md) and a one-page [recommendations.md](recommendations
 | ELT pipeline design | Phases 1, 3, 7 |
 | dbt, Docker, Git | Phases 0, 7 |
 | Business analysis & communication | Phases 5, 8 |
+| Incremental loads, SCD Type 2 | Stretch goals |
+| Security (roles, RLS) | Stretch goals |
+| Orchestration (Dagster) | Stretch goals |
+| Machine learning (scikit-learn) | Stretch goals |

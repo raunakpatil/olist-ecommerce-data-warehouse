@@ -18,3 +18,15 @@ sources:
             data_tests: [unique, not_null]
       - name: sellers
       - name: product_category_translation
+
+  - name: hand_built
+    description: >
+      The hand-written SQL warehouse (sql/04_warehouse). Only used by the test that proves
+      the dbt pipeline and the hand-written pipeline produce identical numbers. Declaring it
+      as a source puts that dependency in the lineage graph (and in Dagster's).
+    schema: warehouse
+    tables:
+      - name: fact_orders
+      - name: fact_order_items
+      - name: fact_payments
+      - name: dim_customer

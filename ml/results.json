@@ -1,0 +1,249 @@
+{
+  "rows": 55196,
+  "positives": 1114,
+  "base_rate": 0.0201826219291253,
+  "train_rows": 29691,
+  "test_rows": 25505,
+  "train_base_rate": 0.021723754673133273,
+  "test_base_rate": 0.018388551264457948,
+  "models": {
+    "Logistic regression": {
+      "cv_auc_mean": 0.5468810841179772,
+      "cv_auc_std": 0.026869199987326713,
+      "test_auc": 0.5799683849712703,
+      "test_avg_precision": 0.02612996940270327,
+      "top_decile_rate": 0.026656213249705997,
+      "top_decile_lift": 1.4496092088139692
+    },
+    "Gradient boosting": {
+      "cv_auc_mean": 0.5377844968319205,
+      "cv_auc_std": 0.01664604100965336,
+      "test_auc": 0.554089062709187,
+      "test_avg_precision": 0.0229581209995832,
+      "top_decile_rate": 0.02937720329024677,
+      "top_decile_lift": 1.5975811725325029
+    }
+  },
+  "best_model": "Logistic regression",
+  "importance": [
+    {
+      "feature": "main_category",
+      "auc_drop": 0.0363,
+      "std": 0.0107
+    },
+    {
+      "feature": "item_count",
+      "auc_drop": 0.0187,
+      "std": 0.0017
+    },
+    {
+      "feature": "customer_region",
+      "auc_drop": 0.0125,
+      "std": 0.0031
+    },
+    {
+      "feature": "installments",
+      "auc_drop": 0.0097,
+      "std": 0.0029
+    },
+    {
+      "feature": "payment_type",
+      "auc_drop": 0.0049,
+      "std": 0.0028
+    },
+    {
+      "feature": "is_late",
+      "auc_drop": 0.0043,
+      "std": 0.0031
+    },
+    {
+      "feature": "weight_band",
+      "auc_drop": 0.0036,
+      "std": 0.0032
+    },
+    {
+      "feature": "review_score",
+      "auc_drop": 0.003,
+      "std": 0.0033
+    },
+    {
+      "feature": "days_late",
+      "auc_drop": 0.0027,
+      "std": 0.0028
+    },
+    {
+      "feature": "has_review_comment",
+      "auc_drop": 0.0021,
+      "std": 0.0025
+    },
+    {
+      "feature": "delivery_days",
+      "auc_drop": 0.0013,
+      "std": 0.0013
+    },
+    {
+      "feature": "freight_ratio",
+      "auc_drop": 0.0012,
+      "std": 0.0013
+    },
+    {
+      "feature": "purchase_month",
+      "auc_drop": 0.0006,
+      "std": 0.002
+    },
+    {
+      "feature": "product_value",
+      "auc_drop": 0.0004,
+      "std": 0.0007
+    },
+    {
+      "feature": "order_value",
+      "auc_drop": 0.0002,
+      "std": 0.0007
+    },
+    {
+      "feature": "seller_count",
+      "auc_drop": 0.0001,
+      "std": 0.0006
+    },
+    {
+      "feature": "has_timeline_issue",
+      "auc_drop": -0.0004,
+      "std": 0.0005
+    },
+    {
+      "feature": "freight_value",
+      "auc_drop": -0.0008,
+      "std": 0.0005
+    },
+    {
+      "feature": "purchase_weekday",
+      "auc_drop": -0.0012,
+      "std": 0.0027
+    }
+  ],
+  "by_review": [
+    {
+      "review": "1",
+      "size": 5429,
+      "mean": 0.0179
+    },
+    {
+      "review": "2",
+      "size": 1760,
+      "mean": 0.0153
+    },
+    {
+      "review": "3",
+      "size": 4784,
+      "mean": 0.0199
+    },
+    {
+      "review": "4",
+      "size": 11011,
+      "mean": 0.0184
+    },
+    {
+      "review": "5",
+      "size": 31803,
+      "mean": 0.0216
+    },
+    {
+      "review": "none",
+      "size": 409,
+      "mean": 0.0122
+    }
+  ],
+  "by_category": [
+    {
+      "main_category": "fashion_bags_accessories",
+      "size": 1127,
+      "mean": 0.0337
+    },
+    {
+      "main_category": "bed_bath_table",
+      "size": 5367,
+      "mean": 0.0276
+    },
+    {
+      "main_category": "sports_leisure",
+      "size": 4476,
+      "mean": 0.0268
+    },
+    {
+      "main_category": "furniture_decor",
+      "size": 3669,
+      "mean": 0.0251
+    },
+    {
+      "main_category": "garden_tools",
+      "size": 2292,
+      "mean": 0.0214
+    },
+    {
+      "main_category": "perfumery",
+      "size": 1943,
+      "mean": 0.0206
+    },
+    {
+      "main_category": "baby",
+      "size": 1481,
+      "mean": 0.0203
+    },
+    {
+      "main_category": "health_beauty",
+      "size": 4299,
+      "mean": 0.0202
+    },
+    {
+      "main_category": "unknown",
+      "size": 1011,
+      "mean": 0.0178
+    },
+    {
+      "main_category": "watches_gifts",
+      "size": 2619,
+      "mean": 0.0176
+    },
+    {
+      "main_category": "telephony",
+      "size": 2582,
+      "mean": 0.0174
+    },
+    {
+      "main_category": "toys",
+      "size": 2605,
+      "mean": 0.0173
+    },
+    {
+      "main_category": "electronics",
+      "size": 1395,
+      "mean": 0.0172
+    },
+    {
+      "main_category": "stationery",
+      "size": 1360,
+      "mean": 0.0169
+    },
+    {
+      "main_category": "housewares",
+      "size": 2909,
+      "mean": 0.0168
+    },
+    {
+      "main_category": "computers_accessories",
+      "size": 3766,
+      "mean": 0.0157
+    },
+    {
+      "main_category": "auto",
+      "size": 1876,
+      "mean": 0.0155
+    },
+    {
+      "main_category": "cool_stuff",
+      "size": 2561,
+      "mean": 0.0105
+    }
+  ]
+}
