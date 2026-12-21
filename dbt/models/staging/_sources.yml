@@ -1,0 +1,20 @@
+sources:
+  - name: olist
+    description: Raw Olist tables loaded by sql/01_raw (every column TEXT, exactly as in the CSVs).
+    schema: raw
+    tables:
+      - name: customers
+      - name: geolocation
+      - name: orders
+        columns:
+          - name: order_id
+            data_tests: [unique, not_null]
+      - name: order_items
+      - name: order_payments
+      - name: order_reviews
+      - name: products
+        columns:
+          - name: product_id
+            data_tests: [unique, not_null]
+      - name: sellers
+      - name: product_category_translation

@@ -1,0 +1,47 @@
+# dbt project: the Phase 3-5 SQL pipeline, rebuilt the dbt way.
+#
+# What dbt adds over the hand-written sql/ folders:
+#   * ref() / source(): dbt reads the dependencies between models and runs
+#     them in the right order (the DAG). No more numbered file names.
+#   * Materializations: write a SELECT, and dbt does the DROP / CREATE / swap.
+#   * Tests in YAML next to the models, run with `dbt build`.
+#   * Generated documentation with a lineage graph (`dbt docs generate`).
+#
+# Everything builds into separate schemas (dbt_staging, dbt_marts,
+# dbt_analytics), so it can be compared side by side with the hand-built
+# staging / warehouse schemas.
+
+name: olist
+version: "1.0.0"
+profile: olist
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+
+clean-targets: ["target", "dbt_packages"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+on-run-start:
+  - "create extension if not exists unaccent"
+
+models:
+  olist:
+    staging:
+      +schema: staging
+      +materialized: view          # dbt convention: staging = light, always-fresh views
+    intermediate:
+      +schema: staging
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+      analytics:
+        +schema: analytics
+
+seeds:
+  olist:
+    +schema: staging

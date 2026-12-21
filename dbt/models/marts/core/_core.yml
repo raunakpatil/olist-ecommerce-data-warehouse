@@ -1,0 +1,115 @@
+models:
+  - name: dim_date
+    description: One row per calendar day, 2016-2018. date_key = YYYYMMDD.
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+
+  - name: dim_geography
+    description: One row per zip prefix, with Brazil's 5 macro-regions. 163 zips have no coordinates.
+    columns:
+      - name: geography_key
+        data_tests: [unique, not_null]
+      - name: zip_code_prefix
+        data_tests: [unique, not_null]
+      - name: region
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [North, Northeast, Center-West, Southeast, South]
+
+  - name: dim_customer
+    description: >
+      One row per REAL PERSON (customer_unique_id). customer_id in the source is created per
+      order, so using it would make every order look like a new customer.
+    columns:
+      - name: customer_key
+        data_tests: [unique, not_null]
+      - name: customer_unique_id
+        data_tests: [unique, not_null]
+
+  - name: dim_product
+    columns:
+      - name: product_key
+        data_tests: [unique, not_null]
+
+  - name: dim_seller
+    columns:
+      - name: seller_key
+        data_tests: [unique, not_null]
+      - name: geography_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_geography'), field: geography_key}
+
+  # In dbt, foreign keys are TESTED (relationships) rather than enforced by the
+  # database. Most cloud warehouses don't enforce them, so tests are the portable way.
+  - name: fact_orders
+    description: One row per order, with order-level measures. Incremental (30-day lookback).
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_customer'), field: customer_key}
+      - name: customer_geography_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_geography'), field: geography_key}
+      - name: purchase_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: delivered_date_key
+        description: NULL when the order was not delivered (relationships tests ignore NULLs)
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: customer_order_number
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1}
+      - name: order_value
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+
+  - name: fact_order_items
+    description: One row per item line.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_id, order_item_id]
+    columns:
+      - name: order_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('fact_orders'), field: order_id}
+      - name: product_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_product'), field: product_key}
+      - name: seller_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_seller'), field: seller_key}
+
+  - name: fact_payments
+    description: One row per payment record.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_id, payment_sequential]
+    columns:
+      - name: order_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('fact_orders'), field: order_id}

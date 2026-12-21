@@ -12,9 +12,9 @@ Phase 2  Profiling & DQ     ✅
 Phase 3  Staging            ✅
 Phase 4  Dimensional model  ✅
 Phase 5  Analysis           ✅  (the "data science" showcase)
-Phase 6  Performance        ◄── you are here (the "data engineering" showcase)
-Phase 7  dbt
-Phase 8  Dashboard & story
+Phase 6  Performance        ✅  (the "data engineering" showcase)
+Phase 7  dbt                ✅
+Phase 8  Dashboard & story  ◄── you are here
 ```
 
 ---
@@ -168,7 +168,13 @@ order, and basket "lift" must be measured among multi-item orders.
 
 ---
 
-## Phase 6: Performance & optimization
+## Phase 6: Performance & optimization ✅
+
+**Built:** `audit.benchmark()` harness (median of N runs, pages touched, plan nodes) and 5 experiments; the kept
+indexes live in `sql/04_warehouse/08_indexes.sql`. Results: [performance.md](performance.md).
+
+**Exercise:** In experiment 02, the obvious `LAG()` rewrite gave different results for 292 rows. Explain why, and why
+a `RANGE` frame fixes it while a `ROWS` frame would not.
 
 **Goal:** Prove you understand *how* the database executes queries.
 
@@ -189,7 +195,14 @@ order, and basket "lift" must be measured among multi-item orders.
 
 ---
 
-## Phase 7: dbt (modern data stack)
+## Phase 7: dbt (modern data stack) ✅
+
+**Built:** [dbt/](../dbt/README.md): 20 models, 1 seed, 2 macros, an incremental fact (30-day lookback), a materialized
+view, 87 data tests (including 2 custom generic tests and 2 singular tests) and a unit test. `dbt build`: 110/110 pass,
+and a test proves the dbt output equals the hand-written warehouse.
+
+**Exercise:** Add a `not_null` test on `dim_product.category`, plus an `accepted_values` test on
+`fact_payments.payment_type`. Run `.\scripts\run_dbt.ps1 build --select fact_payments dim_product`.
 
 **Goal:** Port Phases 3–5 into dbt, the industry-standard transformation tool.
 

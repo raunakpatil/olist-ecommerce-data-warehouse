@@ -1,0 +1,13 @@
+seeds:
+  - name: category_translation_fixes
+    description: >
+      English names for the 2 categories missing from the source translation file
+      (Phase 2 check R10). A seed is a small, hand-maintained CSV that lives in Git
+      and is loaded with `dbt seed`.
+    config:
+      column_types:
+        category_name_pt: text
+        category_name_en: text
+    columns:
+      - name: category_name_pt
+        data_tests: [unique, not_null]

@@ -25,9 +25,11 @@
 --    (product_name_lenght). Raw = untouched. We rename in staging.
 --
 -- Re-runnable: DROP ... IF EXISTS makes the script idempotent.
+-- CASCADE also drops the dbt staging VIEWS that read these tables (dbt/);
+-- run .\scripts\run_dbt.ps1 build afterwards to recreate them.
 -- =============================================================
 
-DROP TABLE IF EXISTS raw.customers;
+DROP TABLE IF EXISTS raw.customers CASCADE;
 CREATE TABLE raw.customers (
     customer_id              TEXT,
     customer_unique_id       TEXT,
@@ -38,7 +40,7 @@ CREATE TABLE raw.customers (
     _loaded_at               TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-DROP TABLE IF EXISTS raw.geolocation;
+DROP TABLE IF EXISTS raw.geolocation CASCADE;
 CREATE TABLE raw.geolocation (
     geolocation_zip_code_prefix TEXT,
     geolocation_lat             TEXT,
@@ -49,7 +51,7 @@ CREATE TABLE raw.geolocation (
     _loaded_at                  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-DROP TABLE IF EXISTS raw.orders;
+DROP TABLE IF EXISTS raw.orders CASCADE;
 CREATE TABLE raw.orders (
     order_id                      TEXT,
     customer_id                   TEXT,
@@ -63,7 +65,7 @@ CREATE TABLE raw.orders (
     _loaded_at                    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-DROP TABLE IF EXISTS raw.order_items;
+DROP TABLE IF EXISTS raw.order_items CASCADE;
 CREATE TABLE raw.order_items (
     order_id            TEXT,
     order_item_id       TEXT,   -- line number inside the order: 1, 2, 3...
@@ -76,7 +78,7 @@ CREATE TABLE raw.order_items (
     _loaded_at          TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-DROP TABLE IF EXISTS raw.order_payments;
+DROP TABLE IF EXISTS raw.order_payments CASCADE;
 CREATE TABLE raw.order_payments (
     order_id             TEXT,
     payment_sequential   TEXT,
@@ -87,7 +89,7 @@ CREATE TABLE raw.order_payments (
     _loaded_at           TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-DROP TABLE IF EXISTS raw.order_reviews;
+DROP TABLE IF EXISTS raw.order_reviews CASCADE;
 CREATE TABLE raw.order_reviews (
     review_id               TEXT,
     order_id                TEXT,
@@ -100,7 +102,7 @@ CREATE TABLE raw.order_reviews (
     _loaded_at              TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-DROP TABLE IF EXISTS raw.products;
+DROP TABLE IF EXISTS raw.products CASCADE;
 CREATE TABLE raw.products (
     product_id                 TEXT,
     product_category_name      TEXT,
@@ -115,7 +117,7 @@ CREATE TABLE raw.products (
     _loaded_at                 TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-DROP TABLE IF EXISTS raw.sellers;
+DROP TABLE IF EXISTS raw.sellers CASCADE;
 CREATE TABLE raw.sellers (
     seller_id              TEXT,
     seller_zip_code_prefix TEXT,
@@ -125,7 +127,7 @@ CREATE TABLE raw.sellers (
     _loaded_at             TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-DROP TABLE IF EXISTS raw.product_category_translation;
+DROP TABLE IF EXISTS raw.product_category_translation CASCADE;
 CREATE TABLE raw.product_category_translation (
     product_category_name         TEXT,
     product_category_name_english TEXT,

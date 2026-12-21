@@ -44,7 +44,7 @@ Full write-up with numbers and method: [docs/findings.md](docs/findings.md)
 
 ## Tech stack
 
-PostgreSQL 17 (Docker) · SQL · dbt (later phase) · Metabase / Power BI · Git
+PostgreSQL 17 (Docker) · SQL / PL/pgSQL · dbt Core 1.12 + dbt_utils · PowerShell · Metabase / Power BI (Phase 8) · Git
 
 ## Roadmap
 
@@ -56,8 +56,8 @@ Full phase-by-phase plan with learning goals and exercises: [docs/ROADMAP.md](do
 - [x] **Phase 3: Staging.** 8 typed, cleaned tables with PK/CHECK constraints; city cleaning function with unit tests; geolocation 1M → 19k rows; row counts and revenue reconcile to the cent; 14 regression checks ([details](docs/staging_layer.md))
 - [x] **Phase 4: Dimensional model.** Star schema with 5 dimensions and 3 facts, surrogate keys, unknown members, role-playing dimensions, enforced FKs; revenue reconciles to the cent at every grain; 10 warehouse checks ([ERD](docs/erd.md))
 - [x] **Phase 5: Analysis.** 8 analyses as `analytics` views: KPIs, cohort retention, RFM, LTV, delivery vs. reviews, seller Pareto, freight, basket ([findings](docs/findings.md))
-- [ ] **Phase 6: Performance.** Indexes, `EXPLAIN ANALYZE`, materialized views
-- [ ] **Phase 7: dbt.** Port transformations to dbt models with tests and docs
+- [x] **Phase 6: Performance.** Benchmark harness on `EXPLAIN (ANALYZE, BUFFERS)`; covering index ~720× faster, correlated subquery → window function ~6,000× faster (with a proven-equivalent rewrite), materialized view ~1,300× faster, monthly partitioning, index write cost ([report](docs/performance.md))
+- [x] **Phase 7: dbt.** Pipeline ported to dbt: 20 models, seed, macros, incremental fact, materialized view, 87 data tests, custom generic tests, a unit test; **110/110 pass** and the results match the hand-written pipeline exactly ([dbt/](dbt/README.md))
 - [ ] **Phase 8: Dashboard & write-up.** Findings, charts, recommendations
 
 ## How to run
@@ -66,13 +66,14 @@ Full phase-by-phase plan with learning goals and exercises: [docs/ROADMAP.md](do
 # 1. Download the dataset into data/raw/  (see data/raw/README.md)
 # 2. Start Postgres
 docker compose up -d
-# 3. Run each phase's scripts in order (PowerShell)
-.\scripts\run_sql.ps1 00_setup
-.\scripts\run_sql.ps1 01_raw
-.\scripts\run_sql.ps1 02_quality
-.\scripts\run_sql.ps1 03_staging
-.\scripts\run_sql.ps1 04_warehouse
-.\scripts\run_sql.ps1 05_analytics   # re-run after any warehouse rebuild
+# 3. Build everything, raw CSVs -> analytics + benchmarks (PowerShell, ~100 s)
+.\scripts\run_all.ps1
+#    ...or one phase at a time:  .\scripts\run_sql.ps1 03_staging
+# 4. The dbt version of the pipeline
+python -m venv .venv
+.\.venv\Scripts\pip install -r dbt\requirements.txt
+.\scripts\run_dbt.ps1 deps
+.\scripts\run_dbt.ps1 build
 ```
 
 ## Repository layout
@@ -83,8 +84,11 @@ sql/
   01_raw/        raw table DDL + COPY loads
   02_quality/    data profiling & quality checks
   03_staging/    cleaning layer
-  04_warehouse/  star schema (facts & dimensions)
-  05_analytics/  business analysis queries
-docs/            ERD, data dictionary, learning notes
+  04_warehouse/  star schema (facts & dimensions) + indexes
+  05_analytics/  business analysis views
+  06_performance/ benchmark harness + 5 optimisation experiments
+dbt/             the same pipeline as a dbt project (models, tests, macros, seed)
+scripts/         run_all.ps1, run_sql.ps1, run_dbt.ps1
+docs/            ROADMAP, data quality report, staging, ERD, findings, performance
 data/raw/        source CSVs (git-ignored)
 ```

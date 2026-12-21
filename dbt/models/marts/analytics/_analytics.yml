@@ -1,0 +1,12 @@
+models:
+  - name: agg_monthly_kpis
+    description: Orders, customers, revenue and growth per month in the analysis window (2017-01 to 2018-08).
+    columns:
+      - name: year_month
+        data_tests: [unique, not_null]
+
+  - name: agg_seller_scorecard
+    description: One row per seller with volume, review and lateness metrics. Materialized view.
+    columns:
+      - name: seller_key
+        data_tests: [unique, not_null]
