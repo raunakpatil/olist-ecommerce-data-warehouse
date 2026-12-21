@@ -38,6 +38,14 @@ WITH checks AS (
            (SELECT COUNT(*) FROM raw.order_items),
            (SELECT COUNT(*) FROM staging.stg_order_items)
     UNION ALL
+    SELECT 'stg_order_payments',
+           (SELECT COUNT(*) FROM raw.order_payments),
+           (SELECT COUNT(*) FROM staging.stg_order_payments)
+    UNION ALL
+    SELECT 'payments in cents',
+           (SELECT SUM(payment_value::NUMERIC * 100)::BIGINT FROM raw.order_payments),
+           (SELECT SUM(payment_value * 100)::BIGINT FROM staging.stg_order_payments)
+    UNION ALL
     SELECT 'stg_order_reviews (1 per order)',
            (SELECT COUNT(DISTINCT order_id) FROM raw.order_reviews),
            (SELECT COUNT(*) FROM staging.stg_order_reviews)

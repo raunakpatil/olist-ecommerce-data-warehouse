@@ -10,9 +10,9 @@ Phase 0  Setup              ✅
 Phase 1  Ingestion          ✅
 Phase 2  Profiling & DQ     ✅
 Phase 3  Staging            ✅
-Phase 4  Dimensional model  ◄── you are here
-Phase 5  Analysis           ◄── the "data science" showcase
-Phase 6  Performance        ◄── the "data engineering" showcase
+Phase 4  Dimensional model  ✅
+Phase 5  Analysis           ✅  (the "data science" showcase)
+Phase 6  Performance        ◄── you are here (the "data engineering" showcase)
 Phase 7  dbt
 Phase 8  Dashboard & story
 ```
@@ -107,9 +107,12 @@ checks (S01–S14) in the Phase 2 framework. See [staging_layer.md](staging_laye
 
 ---
 
-## Phase 4: Dimensional model (star schema)
+## Phase 4: Dimensional model (star schema) ✅
 
 **Goal:** Reshape the data into a model designed for analysis.
+
+**Built:** see [erd.md](erd.md). Also added `dim_geography` with Brazil's 5 regions, `-1` unknown members,
+`is_shipped_late` (seller vs carrier lateness), `90_verify_warehouse.sql` (reconciliation) and checks W01–W10.
 
 **Design first:** Draw the ERD (Entity Relationship Diagram) in `docs/erd.md` with Mermaid and decide the **grain** of each fact table.
 
@@ -129,15 +132,19 @@ checks (S01–S14) in the Phase 2 framework. See [staging_layer.md](staging_laye
 
 **Recruiter signal:** "I can design a warehouse, not just query one." This is the core data engineering skill.
 
-**Exercise:** Before looking at the solution, sketch on paper which columns belong in `fact_orders` and which in `dim_customer`.
+**Exercise:** Without looking at the solution, explain why `fact_orders` has no `seller_key`, and why `dim_customer`'s address could differ from an order's delivery location. (Answers: grain and SCD Type 1, in `erd.md`.)
 
 **Done when:** All tables are built, constraints pass, and fact totals reconcile with staging (revenue in = revenue out).
 
 ---
 
-## Phase 5: Analysis (business questions)
+## Phase 5: Analysis (business questions) ✅
 
 **Goal:** Answer real business questions, each in its own well-commented SQL file with a written finding.
+
+**Built:** 8 files in `sql/05_analytics/`, each creating an `analytics.v_*` view (ready for the Phase 8 dashboard), and
+[findings.md](findings.md). Two lessons from real data: NTILE on frequency breaks when 97% of customers have one
+order, and basket "lift" must be measured among multi-item orders.
 
 **Build (`sql/05_analytics/`):**
 | # | Analysis | Key SQL |

@@ -7,6 +7,17 @@ retention, delivery performance, and seller quality.
 
 > 🚧 Work in progress: see the roadmap below.
 
+## Key findings
+
+- **Late delivery is the #1 driver of bad reviews:** 2.27★ late vs 4.29★ on time. Being early barely helps, but
+  missing the promised date costs a lot.
+- **Only 3.1% of customers ever reorder**, and 30% of those reorders happen the same day as the first order.
+- **Growth plateaued in 2018:** revenue +140% YoY from order volume, while basket size stayed flat.
+- **Sellers who ship late on 15%+ of orders get 20% bad reviews** (vs 12% for punctual sellers).
+- **Freight costs 36% of the item price in the North** vs 21% in the Southeast.
+
+Full write-up with numbers and method: [docs/findings.md](docs/findings.md)
+
 ## Business questions
 
 1. **Retention:** ~97% of customers buy only once. How does repeat-purchase rate change by cohort, region and first-order experience?
@@ -28,8 +39,8 @@ retention, delivery performance, and seller quality.
 | Raw | `raw` | Exact copy of the source files. Never modified. |
 | Audit | `audit` | Data-quality checks, results history, column profiles. |
 | Staging | `staging` | Typed, cleaned, deduplicated, renamed, with constraints and regression checks. |
-| Warehouse | `warehouse` | Star schema: `fact_orders`, `fact_order_items`, `fact_payments`, `dim_customer`, `dim_product`, `dim_seller`, `dim_date`, ... |
-| Analytics | `analytics` | Cohort retention, RFM segments, seller scorecards. |
+| Warehouse | `warehouse` | Star schema: `fact_orders`, `fact_order_items`, `fact_payments`, `dim_customer`, `dim_product`, `dim_seller`, `dim_geography`, `dim_date` ([ERD](docs/erd.md)) |
+| Analytics | `analytics` | Views answering the business questions: KPIs, cohorts, RFM, LTV, seller scorecard, freight, basket. |
 
 ## Tech stack
 
@@ -43,8 +54,8 @@ Full phase-by-phase plan with learning goals and exercises: [docs/ROADMAP.md](do
 - [x] **Phase 1: Ingestion.** Create raw tables, bulk-load CSVs with `COPY`, row-count checks. 1.55M rows loaded in ~2 s, all 9 tables reconcile with source
 - [x] **Phase 2: Data profiling & quality.** SQL-based DQ framework: 56 checks across 6 dimensions, results history, column profiling. 0 critical failures, 29 warnings to fix in staging ([report](docs/data_quality_report.md))
 - [x] **Phase 3: Staging.** 8 typed, cleaned tables with PK/CHECK constraints; city cleaning function with unit tests; geolocation 1M → 19k rows; row counts and revenue reconcile to the cent; 14 regression checks ([details](docs/staging_layer.md))
-- [ ] **Phase 4: Dimensional model.** Star schema design (ERD), surrogate keys, `dim_date`
-- [ ] **Phase 5: Analysis.** Cohort retention, RFM, CLV, delivery vs. review, seller Pareto
+- [x] **Phase 4: Dimensional model.** Star schema with 5 dimensions and 3 facts, surrogate keys, unknown members, role-playing dimensions, enforced FKs; revenue reconciles to the cent at every grain; 10 warehouse checks ([ERD](docs/erd.md))
+- [x] **Phase 5: Analysis.** 8 analyses as `analytics` views: KPIs, cohort retention, RFM, LTV, delivery vs. reviews, seller Pareto, freight, basket ([findings](docs/findings.md))
 - [ ] **Phase 6: Performance.** Indexes, `EXPLAIN ANALYZE`, materialized views
 - [ ] **Phase 7: dbt.** Port transformations to dbt models with tests and docs
 - [ ] **Phase 8: Dashboard & write-up.** Findings, charts, recommendations
@@ -60,6 +71,8 @@ docker compose up -d
 .\scripts\run_sql.ps1 01_raw
 .\scripts\run_sql.ps1 02_quality
 .\scripts\run_sql.ps1 03_staging
+.\scripts\run_sql.ps1 04_warehouse
+.\scripts\run_sql.ps1 05_analytics   # re-run after any warehouse rebuild
 ```
 
 ## Repository layout

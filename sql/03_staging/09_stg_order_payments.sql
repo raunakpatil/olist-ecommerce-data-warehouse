@@ -1,26 +1,52 @@
 -- =============================================================
--- 09_stg_order_payments.sql  (Phase 3: Staging)  ✏️ EXERCISE
+-- 09_stg_order_payments.sql  (Phase 3: Staging)
 --
--- Your turn. Build staging.stg_order_payments, following the pattern of the
--- other files in this folder (BEGIN; DROP; CREATE TABLE; INSERT ... SELECT; COMMIT).
+-- (This was the Phase 3 exercise. Solution below; if you want the practice,
+--  rename this file, write your own version, and compare.)
 --
--- Source: raw.order_payments (103,886 rows)
---   order_id, payment_sequential, payment_type, payment_installments, payment_value
+-- Grain: one row per payment record. An order can be paid with several
+-- methods (e.g. credit card + vouchers), numbered by payment_sequential.
 --
--- Requirements (from the Phase 2 checks):
---   1. Grain: one row per payment. Primary key = (order_id, payment_sequential).
---   2. Types: payment_sequential SMALLINT, installments SMALLINT,
---      payment_value NUMERIC(10,2).
---   3. payment_type: lowercase; map 'not_defined' to 'unknown'         (V09)
---   4. installments: 0 means paid in full, so treat it as 1             (V11)
---      Hint: GREATEST(x, 1)
---   5. Add is_zero_value BOOLEAN: TRUE when payment_value = 0           (V10)
---   6. Add CHECK constraints: installments >= 1, payment_value >= 0
---
--- Check your work: the row count must still be 103,886, and
---   SELECT payment_type, COUNT(*) FROM staging.stg_order_payments GROUP BY 1;
--- should show 'unknown' = 3 and no 'not_defined'.
---
--- Until this file has real SQL, it does nothing (comments only), so the
--- rest of the staging build still runs.
+-- Fixes (Phase 2 check -> handling):
+--   V09  3 payments with type 'not_defined'  -> 'unknown'
+--   V10  9 payments of 0.00 (vouchers)       -> kept, is_zero_value = TRUE
+--   V11  2 payments with 0 instalments       -> 1 (paid in full)
+--   K06  paid total <> items + freight       -> not fixed here: revenue comes
+--        from order_items; payments are only used for payment-method analysis
 -- =============================================================
+
+BEGIN;
+
+DROP TABLE IF EXISTS staging.stg_order_payments CASCADE;
+
+CREATE TABLE staging.stg_order_payments (
+    order_id           TEXT          NOT NULL,
+    payment_sequential SMALLINT      NOT NULL CHECK (payment_sequential >= 1),
+    payment_type       TEXT          NOT NULL CHECK (payment_type IN
+                         ('credit_card', 'boleto', 'voucher', 'debit_card', 'unknown')),
+    installments       SMALLINT      NOT NULL CHECK (installments >= 1),
+    payment_value      NUMERIC(10,2) NOT NULL CHECK (payment_value >= 0),
+    is_zero_value      BOOLEAN       NOT NULL,
+    PRIMARY KEY (order_id, payment_sequential)
+);
+
+INSERT INTO staging.stg_order_payments
+SELECT order_id,
+       payment_sequential::SMALLINT,
+       CASE lower(btrim(payment_type))
+            WHEN 'not_defined' THEN 'unknown'                 -- V09
+            ELSE lower(btrim(payment_type)) END,
+       GREATEST(payment_installments::SMALLINT, 1),           -- V11
+       payment_value::NUMERIC(10,2),
+       payment_value::NUMERIC = 0                             -- V10
+FROM raw.order_payments;
+
+COMMIT;
+
+ANALYZE staging.stg_order_payments;
+
+SELECT payment_type, COUNT(*) AS payments, SUM(payment_value) AS total_value,
+       round(AVG(installments), 1) AS avg_installments
+FROM staging.stg_order_payments
+GROUP BY payment_type
+ORDER BY payments DESC;
