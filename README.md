@@ -26,6 +26,7 @@ retention, delivery performance, and seller quality.
 | Layer | Schema | Purpose |
 |---|---|---|
 | Raw | `raw` | Exact copy of the source files. Never modified. |
+| Audit | `audit` | Data-quality checks, results history, column profiles. |
 | Staging | `staging` | Typed, trimmed, deduplicated, renamed. |
 | Warehouse | `warehouse` | Star schema: `fact_orders`, `fact_order_items`, `fact_payments`, `dim_customer`, `dim_product`, `dim_seller`, `dim_date`, ... |
 | Analytics | `analytics` | Cohort retention, RFM segments, seller scorecards. |
@@ -40,7 +41,7 @@ Full phase-by-phase plan with learning goals and exercises: [docs/ROADMAP.md](do
 
 - [x] **Phase 0: Setup.** Docker Postgres, schemas, project layout
 - [x] **Phase 1: Ingestion.** Create raw tables, bulk-load CSVs with `COPY`, row-count checks. 1.55M rows loaded in ~2 s, all 9 tables reconcile with source
-- [ ] **Phase 2: Data profiling & quality.** Nulls, duplicates, orphan keys, impossible dates
+- [x] **Phase 2: Data profiling & quality.** SQL-based DQ framework: 56 checks across 6 dimensions, results history, column profiling. 0 critical failures, 29 warnings to fix in staging ([report](docs/data_quality_report.md))
 - [ ] **Phase 3: Staging.** Clean types, standardise text, dedupe reviews/geolocation
 - [ ] **Phase 4: Dimensional model.** Star schema design (ERD), surrogate keys, `dim_date`
 - [ ] **Phase 5: Analysis.** Cohort retention, RFM, CLV, delivery vs. review, seller Pareto
@@ -57,6 +58,7 @@ docker compose up -d
 # 3. Run each phase's scripts in order (PowerShell)
 .\scripts\run_sql.ps1 00_setup
 .\scripts\run_sql.ps1 01_raw
+.\scripts\run_sql.ps1 02_quality
 ```
 
 ## Repository layout

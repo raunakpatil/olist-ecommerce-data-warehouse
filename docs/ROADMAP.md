@@ -8,8 +8,8 @@ Rough time: 1 phase ≈ 1–3 sessions. Total ≈ 3–5 weeks at a relaxed pace.
 ```
 Phase 0  Setup              ✅
 Phase 1  Ingestion          ✅
-Phase 2  Profiling & DQ     ◄── you are here
-Phase 3  Staging
+Phase 2  Profiling & DQ     ✅
+Phase 3  Staging            ◄── you are here
 Phase 4  Dimensional model
 Phase 5  Analysis           ◄── the "data science" showcase
 Phase 6  Performance        ◄── the "data engineering" showcase
@@ -56,11 +56,11 @@ Phase 8  Dashboard & story
 
 ---
 
-## Phase 2: Data profiling & quality
+## Phase 2: Data profiling & quality ✅
 
 **Goal:** Find out what's wrong with the data *before* trusting it. Write it down.
 
-**Build:** `sql/02_quality/*.sql` (one profiling script per table) and `docs/data_quality_report.md`.
+**Build:** `sql/02_quality/*.sql`: a small DQ framework (`audit` schema, check registry, `run_dq_checks()` procedure, results history, column profiler) with 56 checks, plus `docs/data_quality_report.md`.
 
 **Questions to answer with SQL:**
 - **Completeness:** null rate per column (e.g., how many orders were never delivered?)
@@ -74,7 +74,7 @@ Phase 8  Dashboard & story
 
 **Recruiter signal:** "I don't trust data blindly. I measured its quality and documented the issues." Interviewers love this.
 
-**Exercise:** Find every `order_id` in `raw.order_reviews` that has more than one review.
+**Exercise:** Register your own check in `02_register_checks.sql`: "every seller has sold at least one item" (dimension `integrity`, severity `info`). Re-run `.\scripts\run_sql.ps1 02_quality` and see whether it passes.
 
 **Done when:** There's a data quality report listing each issue, its row count, and the planned fix.
 

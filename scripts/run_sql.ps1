@@ -12,7 +12,9 @@ param(
     [string]$Folder
 )
 
-$ErrorActionPreference = 'Stop'
+# Not 'Stop': psql prints harmless NOTICEs to stderr, which Windows PowerShell
+# would treat as fatal errors. We rely on psql's exit code instead.
+$ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $PSScriptRoot
 $dir  = Join-Path $root "sql\$Folder"
 
