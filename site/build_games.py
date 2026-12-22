@@ -4,7 +4,8 @@ Export the data behind the games, the guide order and the in-browser SQL lab.
     .\.venv\Scripts\python site\build_games.py
 
 Writes site/data/play.json  (guide order, game rows, "what if we skip a step" numbers)
-   and site/data/lab.json   (a 1,500-order sample that runs in SQLite in the visitor's browser)
+       site/data/lab.json   (a 1,500-order sample that runs in SQLite in the visitor's browser)
+   and site/data/sample.json (five related orders, as they look in each of the nine raw files)
 Everything is real: rows come from raw.*, wrong answers are computed by really skipping the step.
 """
 import json
@@ -116,16 +117,76 @@ def lab(db):
     }
 
 
+def sample(db):
+    """Five related orders as they look in each of the nine files: our order first, so ids can be followed."""
+    ids = [STORY] + [r["order_id"] for r in db.rows("""
+        SELECT o.order_id FROM raw.orders o JOIN raw.order_reviews r USING (order_id) JOIN raw.order_items i USING (order_id)
+        WHERE o.order_status = 'delivered' AND length(r.review_comment_message) BETWEEN 12 AND 45 AND o.order_id <> %s
+        GROUP BY 1 HAVING count(*) = 1 ORDER BY md5(o.order_id) LIMIT 3""", (STORY,))]
+    ids += [db.one("""SELECT o.order_id FROM raw.orders o JOIN raw.order_items i USING (order_id) JOIN raw.order_reviews r USING (order_id)
+        WHERE o.order_status = 'canceled' AND o.order_delivered_customer_date IS NULL
+        GROUP BY 1 HAVING count(*) = 1 ORDER BY md5(o.order_id) LIMIT 1""")["order_id"]]
+    by_order = "SELECT {c} FROM raw.{t} t WHERE t.order_id = ANY(%s) ORDER BY array_position(%s::text[], t.order_id)"
+    linked = {
+        "customers": "SELECT {c} FROM raw.customers t JOIN raw.orders o USING (customer_id) WHERE o.order_id = ANY(%s) ORDER BY array_position(%s::text[], o.order_id)",
+        "products": "SELECT {c} FROM raw.products t JOIN raw.order_items i USING (product_id) WHERE i.order_id = ANY(%s) ORDER BY array_position(%s::text[], i.order_id)",
+        "sellers": "SELECT {c} FROM raw.sellers t JOIN raw.order_items i USING (seller_id) WHERE i.order_id = ANY(%s) ORDER BY array_position(%s::text[], i.order_id)",
+        "product_category_translation": """SELECT {c} FROM raw.product_category_translation t JOIN raw.products p USING (product_category_name)
+            JOIN raw.order_items i USING (product_id) WHERE i.order_id = ANY(%s) ORDER BY array_position(%s::text[], i.order_id)""",
+        "geolocation": """SELECT {c} FROM (SELECT DISTINCT ON (o.order_id) g.*, o.order_id FROM raw.geolocation g
+            JOIN raw.customers c ON c.customer_zip_code_prefix = g.geolocation_zip_code_prefix JOIN raw.orders o USING (customer_id)
+            WHERE o.order_id = ANY(%s) ORDER BY o.order_id, g.geolocation_lat) t ORDER BY array_position(%s::text[], t.order_id)""",
+    }
+    out = {}
+    for t in ("orders", "customers", "order_items", "order_payments", "order_reviews", "products", "sellers", "geolocation", "product_category_translation"):
+        cols = [c["name"] for c in db.columns("raw", t)]
+        rows = db.rows(linked.get(t, by_order).format(c=", ".join(f"t.{c}" for c in cols), t=t), (ids, ids))
+        out[t] = {"rows_total": db.one(f"SELECT count(*) AS n FROM raw.{t}")["n"], "cols": cols, "rows": [[r[c] for c in cols] for r in rows]}
+    return out
+
+
+def promise(db):
+    """How many calendar days parcels really took, per region of Brazil. Index = days, last slot = 60 or more."""
+    out = {}
+    for r in db.rows("""SELECT c.region, LEAST(d.full_date - f.purchased_at::DATE, 60) AS days, count(*) AS n
+            FROM warehouse.fact_orders f JOIN warehouse.dim_customer c USING (customer_key) JOIN warehouse.dim_date d ON d.date_key = f.delivered_date_key
+            WHERE f.is_late IS NOT NULL GROUP BY 1, 2"""):
+        out.setdefault(r["region"], [0] * 61)[r["days"]] = r["n"]
+    today = db.rows("""SELECT c.region, ROUND(AVG(p.full_date - f.purchased_at::DATE), 1) AS promised, ROUND(100.0 * AVG(f.is_late::INT), 1) AS late
+        FROM warehouse.fact_orders f JOIN warehouse.dim_customer c USING (customer_key) JOIN warehouse.dim_date p ON p.date_key = f.estimated_date_key
+        WHERE f.is_late IS NOT NULL GROUP BY 1 ORDER BY COUNT(*) DESC""")
+    return {"days": out, "today": today}
+
+
+def mixer(db):
+    """Every measure by every description, for the "mix a question" tool."""
+    m = """COUNT(*) AS orders, ROUND(SUM({v}) FILTER (WHERE counts_as_sale)) AS sales, ROUND(AVG(review_score), 2) AS stars,
+           ROUND(AVG(delivery_days), 1) AS days, ROUND(100.0 * AVG(is_late::INT), 1) AS late"""
+    base = "FROM warehouse.fact_orders f JOIN warehouse.dim_customer c USING (customer_key) JOIN warehouse.dim_date d ON d.date_key = f.purchase_date_key"
+    q = {
+        "region": f"SELECT c.region AS k, {m} {base} WHERE order_status = 'delivered' GROUP BY 1 ORDER BY 2 DESC",
+        "weekday": f"SELECT d.day_name AS k, {m} {base} WHERE order_status = 'delivered' GROUP BY 1, d.day_of_week ORDER BY d.day_of_week",
+        "month": f"SELECT d.year_month AS k, {m} {base} WHERE order_status = 'delivered' AND d.is_analysis_window GROUP BY 1 ORDER BY 1",
+        "kind": """WITH one AS (SELECT i.order_id, p.category, SUM(i.item_total) AS value FROM warehouse.fact_order_items i
+                     JOIN warehouse.dim_product p USING (product_key) GROUP BY 1, 2)
+                   SELECT one.category AS k, """ + m + """ FROM one JOIN warehouse.fact_orders f USING (order_id)
+                   WHERE order_status = 'delivered' GROUP BY 1 ORDER BY 2 DESC LIMIT 8""",
+    }
+    return {k: [list(r.values()) for r in db.rows(sql.format(v="one.value" if k == "kind" else "order_value"))] for k, sql in q.items()}
+
+
 def main():
     db = DB()
     fan = {"items": db.rows("SELECT order_item_id AS n, price + freight_value AS value FROM warehouse.fact_order_items WHERE order_id = %s ORDER BY 1", (FANOUT,)),
            "payments": db.rows("SELECT payment_sequential AS n, payment_type AS type, payment_value AS value FROM warehouse.fact_payments WHERE order_id = %s ORDER BY 1", (FANOUT,))}
-    play = {"story": story(db), "skip": skipped(db), "spot": spot_game(db), "late": query_time(db), "heavy_customer": customer_pages(db), "fanout": fan}
-    sample = lab(db)
-    for name, obj in (("play.json", play), ("lab.json", sample)):
+    play = {"story": story(db), "skip": skipped(db), "spot": spot_game(db), "late": query_time(db), "heavy_customer": customer_pages(db), "fanout": fan,
+            "promise": promise(db), "mixer": mixer(db)}
+    files = sample(db)
+    practice = lab(db)
+    for name, obj in (("play.json", play), ("lab.json", practice), ("sample.json", files)):
         (OUT / name).write_text(json.dumps(obj, default=default, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print(f"wrote site/data/{name} ({(OUT / name).stat().st_size / 1024:.0f} KB)")
-    o = sample["orders"]["rows"]
+    o = practice["orders"]["rows"]
     late = [r[6] for r in o if r[5] > r[4]]; ok = [r[6] for r in o if r[5] <= r[4]]
     print("lab: late", len(late), round(sum(late) / len(late), 2), "on time", len(ok), round(sum(ok) / len(ok), 2), "| 4190:", next(r for r in o if r[0] == 4190))
 
