@@ -10,10 +10,10 @@ one command.
 <sub>Interactive version: [`docs/dashboard.html`](docs/dashboard.html) (download and open in a browser: hover tooltips,
 data tables, dark mode).</sub>
 
-> 🧭 **[Try it live: Olist Warehouse Explorer](https://raunakpatil.com/warehouse)**, an interactive 3D guide to how this whole project works. Throw CSV
-> crates onto the database, watch 1M GPS points collapse onto a map of Brazil, trace a real order through the star
-> schema, race a table scan against an index, scrub 788 days of pipeline loads, and finish with a step-by-step build
-> guide. Source and how to run it locally: [site/](site/README.md).
+> 🧭 **[Try it live: Olist Warehouse Explorer](https://raunakpatil.com/warehouse)**: this whole project as a set of small games, for people
+> who have never seen SQL. Follow one late parcel through 12 stations: throw CSV crates onto the database, inspect real
+> records, draw your guess of the review curve, survive a night shift, and end by writing the query yourself.
+> Works on phones. Source and how to run it: [site/](site/README.md).
 
 ## Headline findings
 
@@ -45,7 +45,7 @@ flowchart LR
     staging -->|star schema| warehouse
     warehouse --> analytics[analytics<br/>views]
     analytics --> dash[dashboard.html<br/>+ PNG charts]
-    raw -.->|same pipeline| dbt[dbt project<br/>110 tests]
+    raw -.->|same pipeline| dbt[dbt project<br/>88 tests]
 ```
 
 | Layer | Schema | What happens there |
@@ -66,7 +66,7 @@ flowchart LR
 | 4 · [Star schema](docs/erd.md) | 5 dimensions, 3 facts, unknown members, role-playing dims | Revenue reconciles **to the cent** at every grain |
 | 5 · [Analysis](docs/findings.md) | Cohorts, RFM, LTV, delivery vs reviews, Pareto, freight, basket | Spotted where textbook methods break (NTILE on frequency, lift, right-censoring) |
 | 6 · [Performance](docs/performance.md) | Benchmark harness on `EXPLAIN (ANALYZE, BUFFERS)` | Covering index **~720×**, window rewrite **~6,000×**, materialized view **~1,300×** |
-| 7 · [dbt](dbt/README.md) | Same pipeline in dbt: 20 models, seed, macros, incremental, MV | **110/110** tests; output matches the hand-written SQL exactly |
+| 7 · [dbt](dbt/README.md) | Same pipeline in dbt: 20 models, seed, macros, incremental, MV | **110/110** build steps pass, 88 of them tests; output matches the hand-written SQL exactly |
 | 8 · [Dashboard](docs/dashboard.html) | Python builds an HTML dashboard + PNGs from `analytics` | Validated colour-blind-safe palette, tooltips, data tables, dark mode |
 | + · [Stretch goals](docs/stretch_goals.md) | Roles & row-level security, SCD Type 2, incremental daily loads, ML model, Dagster | 11/11 permission tests; incremental equals the full refresh exactly; whole project as one Dagster asset graph |
 
@@ -128,7 +128,7 @@ sql/
 dbt/               the same pipeline as a dbt project
 dashboard/         dashboard builder (Python) + HTML template
 ml/                repeat-purchase model (scikit-learn)
-site/              Olist Warehouse Explorer: interactive 3D guide (three.js + cannon-es, static)
+site/              Olist Warehouse Explorer: a playable guide (three.js, cannon-es, SQLite in the browser; static)
 orchestration/     Dagster asset graph, checks, jobs, schedule
 scripts/           run_all.ps1, run_sql.ps1, run_dbt.ps1, run_dagster.ps1
 docs/              findings, recommendations, ERD, data quality, staging, performance, roadmap, dashboard
