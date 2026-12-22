@@ -10,7 +10,7 @@ one command.
 <sub>Interactive version: [`docs/dashboard.html`](docs/dashboard.html) (download and open in a browser: hover tooltips,
 data tables, dark mode).</sub>
 
-> 🧭 **[Try it live: Olist Warehouse Explorer](https://raunakpatil.com/warehouse)**: this whole project as a set of small games, for people
+> 🧭 **[Learn how it's made: Olist Warehouse Explorer](https://raunakpatil.com/warehouse)**: this whole project as a set of small games, for people
 > who have never seen SQL. Follow one late parcel through 12 stations: throw CSV crates onto the database, inspect real
 > records, draw your guess of the review curve, survive a night shift, and end by writing the query yourself.
 > Works on phones. Source and how to run it: [site/](site/README.md).
