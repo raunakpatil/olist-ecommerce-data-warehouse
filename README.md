@@ -10,10 +10,10 @@ one command.
 <sub>Interactive version: [`docs/dashboard.html`](docs/dashboard.html) (download and open in a browser: hover tooltips,
 data tables, dark mode).</sub>
 
-> 🧭 **New: [Olist Warehouse Explorer](site/)**, an interactive 3D guide to how this whole project works. Throw CSV
+> 🧭 **[Try it live: Olist Warehouse Explorer](https://raunakpatil.com/warehouse)**, an interactive 3D guide to how this whole project works. Throw CSV
 > crates onto the database, watch 1M GPS points collapse onto a map of Brazil, trace a real order through the star
 > schema, race a table scan against an index, scrub 788 days of pipeline loads, and finish with a step-by-step build
-> guide. Run it locally with `python -m http.server 8765 --directory site` ([details](site/README.md)).
+> guide. Source and how to run it locally: [site/](site/README.md).
 
 ## Headline findings
 

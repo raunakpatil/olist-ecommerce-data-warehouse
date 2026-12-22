@@ -3,6 +3,8 @@
 An interactive 3D guide to this project, for students who want to understand how a raw CSV becomes a business
 decision. Every number comes from the real warehouse.
 
+**Live: [raunakpatil.com/warehouse](https://raunakpatil.com/warehouse)**
+
 | Chapter | What you can do |
 |---|---|
 | 1 · Load | Grab CSV "crates" and **throw them onto the database** (real physics, cannon-es) to load 1.55M rows |
