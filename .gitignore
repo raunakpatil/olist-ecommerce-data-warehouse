@@ -21,3 +21,13 @@ Thumbs.db
 
 # Dagster local run history
 orchestration/.dagster_home/
+
+# Films: built files (the sources are films/*.mjs, kit.js, voice.py, scripts.json and scenes/)
+films/out/
+films/assets/
+films/*.html
+films/.hyperframes/
+films/hyperframes.json
+
+# Local tool settings
+.claude/

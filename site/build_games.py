@@ -74,7 +74,8 @@ def query_time(db):
     for _ in range(12):
         t = time.perf_counter(); db.rows(sql); times.append((time.perf_counter() - t) * 1000)
     late = db.rows("""SELECT is_late, COUNT(*) AS orders, ROUND(AVG(review_score), 2) AS avg_score,
-                      ROUND(100.0 * AVG((review_score = 1)::INT), 1) AS pct_one FROM warehouse.fact_orders
+                      ROUND(100.0 * AVG((review_score = 1)::INT), 1) AS pct_one,
+                      COUNT(*) FILTER (WHERE review_score = 1) AS ones FROM warehouse.fact_orders
                       WHERE is_late IS NOT NULL GROUP BY is_late ORDER BY is_late""")
     return {"ms": round(statistics.median(times[2:]), 1), "groups": late}
 
@@ -114,6 +115,26 @@ def lab(db):
         "items": {"cols": ["order_id", "seller_id", "category", "price", "freight"],
                   "rows": [[num[i["order_id"]], sellers[i["seller_key"]][0], i["category"].replace("_", " "), i["price"], i["freight"]] for i in items]},
         "sellers": {"cols": ["seller_id", "city", "state"], "rows": list(sellers.values())},
+    }
+
+
+def regulars(db):
+    """Real customers who came back, for lessons a one-order sample can't show: gaps (NULL), LEFT JOIN, window functions."""
+    rows = db.rows("""
+        WITH v AS (SELECT f.order_id, f.customer_key, f.purchased_at::DATE AS bought, d.full_date AS delivered, f.review_score AS stars, f.order_value AS total,
+                          count(*) OVER w AS n, bool_or(f.delivered_date_key IS NULL OR f.review_score IS NULL) OVER w AS gaps,
+                          max(f.order_value) OVER w AS top
+                   FROM warehouse.fact_orders f LEFT JOIN warehouse.dim_date d ON d.date_key = f.delivered_date_key
+                   WINDOW w AS (PARTITION BY f.customer_key)),
+             ok AS (SELECT customer_key, bool_or(gaps) AS gaps FROM v WHERE n BETWEEN 3 AND 6
+                    GROUP BY customer_key HAVING count(DISTINCT bought) = count(*) AND count(DISTINCT total) = count(*) AND count(total) = count(*)),
+             pick AS (SELECT customer_key FROM ok ORDER BY gaps DESC, md5(customer_key::TEXT) LIMIT 60)
+        SELECT v.*, dense_rank() OVER (ORDER BY md5(customer_key::TEXT)) AS who FROM v JOIN pick USING (customer_key) ORDER BY bought, order_id""")
+    num = {r["order_id"]: 7001 + i for i, r in enumerate(rows)}
+    return {
+        "visits": {"cols": ["order_id", "customer", "bought", "delivered", "total"],
+                   "rows": [[num[r["order_id"]], r["who"], r["bought"], r["delivered"], r["total"]] for r in rows]},
+        "reviews": {"cols": ["order_id", "stars"], "rows": [[num[r["order_id"]], r["stars"]] for r in rows if r["stars"] is not None]},
     }
 
 
@@ -175,14 +196,20 @@ def mixer(db):
     return {k: [list(r.values()) for r in db.rows(sql.format(v="one.value" if k == "kind" else "order_value"))] for k, sql in q.items()}
 
 
+def weeks(db):
+    """Delivered orders per week and how many came late: each week is one ring of the coil on the first page."""
+    return [[r["week"], r["n"], r["late"]] for r in db.rows("""SELECT to_char(date_trunc('week', purchased_at), 'YYYY-MM-DD') AS week, COUNT(*) AS n, COUNT(*) FILTER (WHERE is_late) AS late
+        FROM warehouse.fact_orders WHERE is_late IS NOT NULL GROUP BY 1 HAVING COUNT(*) >= 20 ORDER BY 1""")]
+
+
 def main():
     db = DB()
     fan = {"items": db.rows("SELECT order_item_id AS n, price + freight_value AS value FROM warehouse.fact_order_items WHERE order_id = %s ORDER BY 1", (FANOUT,)),
            "payments": db.rows("SELECT payment_sequential AS n, payment_type AS type, payment_value AS value FROM warehouse.fact_payments WHERE order_id = %s ORDER BY 1", (FANOUT,))}
     play = {"story": story(db), "skip": skipped(db), "spot": spot_game(db), "late": query_time(db), "heavy_customer": customer_pages(db), "fanout": fan,
-            "promise": promise(db), "mixer": mixer(db)}
+            "promise": promise(db), "mixer": mixer(db), "weeks": weeks(db)}
     files = sample(db)
-    practice = lab(db)
+    practice = {**lab(db), **regulars(db)}
     for name, obj in (("play.json", play), ("lab.json", practice), ("sample.json", files)):
         (OUT / name).write_text(json.dumps(obj, default=default, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print(f"wrote site/data/{name} ({(OUT / name).stat().st_size / 1024:.0f} KB)")

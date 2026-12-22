@@ -1,0 +1,21 @@
+// Learn SQL: one question about seven orders, answered clause by clause. The rows themselves move.
+const ROWS = [[3111, 'SP', 'late', 4], [3003, 'BA', 'on time', 3], [3014, 'SP', 'on time', 5], [3135, 'SP', 'late', 1], [3008, 'MA', 'late', 3], [3018, 'SP', 'on time', 4], [3521, 'SP', 'late', 2], [3020, 'SP', 'on time', 5]];
+export default {
+  titles: (T) => [['A table: one line, one order', T.W(0, 'tables'), T.E(0)], ['Do late orders get fewer stars?', T.W(1, 'do'), T.E(1)], ['FROM picks the table', T.L(2), T.E(2) + 0.1], ['WHERE keeps some rows', T.L(3), T.E(3) + 0.1], ['GROUP BY makes piles', T.L(4), T.E(4) + 0.1], ['SELECT gives one line per pile', T.L(5), T.E(5) + 0.1], ['You say what. It works out how.', T.W(6, 'you'), T.total - 0.3]],
+  sfx: (T) => [...ROWS.slice(0, 4).map((_, i) => ['click-soft', T.L(0) + 0.3 + i * 0.16, 0.22]), ['whoosh-short', T.L(1)], ['key-press', T.L(2), 0.4], ['key-press', T.L(3), 0.4], ['whoosh', T.W(3, 'others'), 0.3], ['key-press', T.L(4), 0.4], ['pop', T.W(4, 'late')], ['pop', T.W(4, 'on')], ['key-press', T.W(5, 'select'), 0.4], ['impact-bass-1', T.W(5, 'one') + 0.15, 0.25], ['chime', T.W(6, 'you'), 0.16]],
+  scene(S) {
+    const { L, E, W, tl } = S, w = [1.4, 1.3, 1.85, 1.05], TX = 3.35, top = 5.12, g = 0.6;
+    const { head, rows } = S.table(['order', 'state', 'parcel', 'stars'], ROWS, w, { x: 0, top, gap: g, h: 0.55 });
+    S.slide(head, { x: 9 }, 0.1); rows.forEach((r, i) => S.slide(r, { x: 10 }, L(0) + 0.05 + i * 0.11)); const one = W(0, 'one'), first = rows[2]; S.go(first, { z: 1, s: 1.12 }, one, 0.35, 'back.out(1.6)'); S.tint(first, S.C.lime, one); S.go(first, { z: 0, s: 1 }, E(0) + 0.1, 0.35); S.tint(first, S.C.white, E(0) + 0.1);
+    // the question, then the query
+    [head, ...rows].forEach((o, i) => S.go(o, { x: TX }, L(1) - 0.1 + i * 0.02, 0.8)); const asker = S.person(1, -4, 0, 1.25); S.slide(asker.g, { x: -7 }, L(1) + 0.1, 0.8); S.feel(asker, { lx: 0.8, brow: 0.06, smile: 0.5 }, W(1, 'do'));
+    const code = S.code(['SELECT parcel, AVG(stars)', 'FROM orders', "WHERE state = 'SP'", 'GROUP BY parcel'], 6, 0.36); S.put(code, -3.5, 3.1, 0.4); S.go(asker.g, { x: -14 }, E(1) + 0.02, 0.6, 'power3.in'); S.slide(code, { x: -10 }, E(1) + 0.12);
+    code.hot(1, L(2)); [head, ...rows].forEach((o, i) => { S.go(o, { z: 0.7 }, L(2) + 0.1 + i * 0.03, 0.22, 'power2.out'); S.go(o, { z: 0 }, L(2) + 0.36 + i * 0.03, 0.35, 'power2.in'); }); S.tint(head, S.C.go, L(2) + 0.1);
+    code.hot(2, L(3)); const keep = rows.filter((_, i) => ROWS[i][1] === 'SP'), drop = rows.filter((_, i) => ROWS[i][1] !== 'SP'); keep.forEach((r, i) => S.tint(r, S.C.lime, W(3, 'keeps') + i * 0.05)); drop.forEach((r, i) => { S.tint(r, S.C.grey, W(3, 'keeps')); S.go(r, { x: 13, rz: -0.5, y: 0.4 }, W(3, 'others') + i * 0.12, 0.7, 'power2.in'); });
+    keep.forEach((r, i) => S.go(r, { y: top - (i + 1) * g }, W(3, 'leave') + 0.25, 0.4));
+    code.hot(3, L(4)); const pile = { late: [], 'on time': [] }; keep.forEach((r) => pile[ROWS[rows.indexOf(r)][2]].push(r)); S.go(head, { y: 5.15 }, L(4), 0.4);
+    const spots = { late: 4.2, 'on time': 1.8 }; Object.entries(pile).forEach(([k, rs]) => rs.forEach((r, i) => { const t = W(4, k === 'late' ? 'late' : 'on') - 0.12 + i * 0.08; S.go(r, { y: spots[k] - i * 0.6, x: TX }, t, 0.5); S.go(r, { z: k === 'late' ? 0.2 : 0.9 }, t, 0.2); S.go(r, { z: 0 }, t + 0.42, 0.2); S.tint(r, k === 'late' ? S.C.orange : S.C.mint, t); }));
+    code.hot(0, W(5, 'select')); const res = [['late', '2.3 ★', 4.2 - 0.6, S.C.orange], ['on time', '4.7 ★', 1.8 - 0.6, S.C.mint]].map(([a, b, y, c], i) => { pile[a].forEach((r) => { S.go(r, { y, s: 0.9 }, W(5, 'turns') + i * 0.12, 0.35, 'power2.in'); S.gone(r, W(5, 'turns') + 0.36 + i * 0.12, 0.08); }); const o = S.slab(5.4, 1.8, (x, cw, h) => { S.type(x, a, 50, h / 2, { size: 0.55, w: 800 }); S.type(x, b, cw - 50, h / 2, { size: 0.85, w: 800, a: 'right' }); }, { color: c, d: 0.3, r: 0.24 }); S.put(o, TX, y, 0.2); S.pop(o, W(5, 'turns') + 0.36 + i * 0.12, 0.5); return o; });
+    code.cool(L(6)); S.go(head, { x: 12 }, W(5, 'turns'), 0.5, 'power2.in'); res.forEach((o, i) => { S.go(o, { z: 1 }, W(6, 'you') + i * 0.1, 0.25, 'power2.out'); S.go(o, { z: 0.2 }, W(6, 'you') + 0.3 + i * 0.1, 0.4, 'power2.inOut'); });
+  },
+};
