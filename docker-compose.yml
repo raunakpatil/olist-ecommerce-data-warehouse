@@ -12,8 +12,10 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      # CSVs are mounted read-only so the server can bulk-load them with COPY
-      - ./data/raw:/data/raw:ro
+      # CSVs are mounted read-only so the server can bulk-load them with COPY.
+      # OLIST_DATA_DIR=./data/sample loads the generated sample instead
+      # (python scripts/make_sample_data.py), as CI does.
+      - ${OLIST_DATA_DIR:-./data/raw}:/data/raw:ro
       # SQL scripts, so you can run them with: docker exec olist_pg psql -f /sql/...
       - ./sql:/sql:ro
     healthcheck:
