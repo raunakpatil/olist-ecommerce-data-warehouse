@@ -1,5 +1,7 @@
 # Olist E-Commerce Data Warehouse
 
+[![pipeline](https://github.com/raunakpatil/olist-ecommerce-data-warehouse/actions/workflows/pipeline.yml/badge.svg)](https://github.com/raunakpatil/olist-ecommerce-data-warehouse/actions/workflows/pipeline.yml)
+
 **An end-to-end SQL analytics project on ~100k real orders from Olist, a Brazilian e-commerce marketplace.**
 Raw CSVs are loaded into PostgreSQL, profiled and tested, cleaned, modelled into a star schema, analysed, tuned, rebuilt
 in dbt and turned into a dashboard. Every number below comes from SQL in this repository and can be reproduced with
@@ -85,7 +87,7 @@ Full plan with learning notes and exercises: [docs/ROADMAP.md](docs/ROADMAP.md)
 - **Machine learning:** SQL feature engineering, leakage avoidance, time-based validation, imbalanced-class metrics (scikit-learn)
 - **Analysis and communication:** cohort retention, RFM, LTV, Pareto, market-basket lift; findings and recommendations
   written for decision-makers
-- **Tooling:** PostgreSQL 17, Docker, dbt Core 1.12, Dagster, Python (pandas, scikit-learn), PowerShell, Git
+- **Tooling:** PostgreSQL 17, Docker, dbt Core 1.12, Dagster, Python (pandas, scikit-learn), PowerShell, Git, GitHub Actions
 
 ## How to run
 
@@ -110,6 +112,31 @@ python -m venv .venv
 .\scripts\run_dagster.ps1 dev
 ```
 
+### On macOS or Linux, or without the Kaggle data
+
+`scripts/run_all.py` runs the same phases as `run_all.ps1` on any OS. `scripts/make_sample_data.py` writes a
+synthetic 5,000-order sample with the same 9 files, columns, formats and source quirks (duplicate geolocation points,
+messy city spellings, carrier dates before purchase, duplicate reviews and more), so you can run everything without
+a Kaggle account. Its numbers are made up: the findings above come from the real files.
+
+```bash
+python scripts/make_sample_data.py              # -> data/sample/ (git-ignored)
+cp .env.example .env
+OLIST_DATA_DIR=./data/sample docker compose up -d --wait
+python scripts/run_all.py --check               # every phase, then fail on any failed check
+```
+
+Leave out `OLIST_DATA_DIR` to load the real files from `data/raw/`. With `--check`, the run fails if any test query
+from Phase 3 on returns `FAIL` (city-cleaning unit tests, layer reconciliations, SCD2 and incremental checks) or any
+critical staging or warehouse data-quality check fails.
+
+### Continuous integration
+
+[`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml) runs on every push and pull request: it generates
+the sample, starts PostgreSQL 17 with Docker Compose, rebuilds phases 00-10 with `run_all.py --check`, runs
+`dbt build` (110 models and tests, including the test that dbt matches the hand-built warehouse), trains the ML model
+and builds the dashboard. A change that breaks any layer turns the badge red.
+
 ## Repository layout
 
 ```
@@ -130,9 +157,12 @@ dashboard/         dashboard builder (Python) + HTML template
 ml/                repeat-purchase model (scikit-learn)
 site/              Olist Warehouse Explorer: a playable guide (three.js, cannon-es, SQLite in the browser; static)
 orchestration/     Dagster asset graph, checks, jobs, schedule
-scripts/           run_all.ps1, run_sql.ps1, run_dbt.ps1, run_dagster.ps1
+scripts/           run_all.ps1 / run_all.py, run_sql.ps1, run_dbt.ps1, run_dagster.ps1, make_sample_data.py
+sql/ci/            the CI assertion: no critical staging or warehouse check may fail
+.github/workflows/ pipeline.yml: the whole build and every test on each push
 docs/              findings, recommendations, ERD, data quality, staging, performance, roadmap, dashboard
 data/raw/          source CSVs (git-ignored, downloaded from Kaggle)
+data/sample/       generated synthetic sample (git-ignored)
 ```
 
 ## Data
